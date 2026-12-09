@@ -4,7 +4,7 @@ import { GENRES, STATUSES } from './labels.js'
 
 const EMPTY = { title: '', author: '', publish_year: '', genre: '', pages: '', isbn: '', status: 'unread' }
 
-export default function BookForm({ book, onSaved, onCancel }) {
+export default function BookForm({ libraryId, book, onSaved, onCancel }) {
   const [form, setForm] = useState(book ? pick(book) : EMPTY)
   const [errors, setErrors] = useState({})
   const [message, setMessage] = useState('')
@@ -40,7 +40,7 @@ export default function BookForm({ book, onSaved, onCancel }) {
     }
     if (book) delete body.status // stav sa mení priamo v zozname
     try {
-      const saved = await api(book ? `/books/${book.id}` : '/books', { method: book ? 'PUT' : 'POST', body })
+      const saved = await api(book ? `/books/${book.id}` : `/libraries/${libraryId}/books`, { method: book ? 'PUT' : 'POST', body })
       onSaved(saved)
     } catch (err) {
       setErrors(err.errors)

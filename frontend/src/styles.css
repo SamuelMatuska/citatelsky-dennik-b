@@ -247,3 +247,26 @@ main { margin-top: 32px; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }
 }
+
+/* Prihlásenie a knižnice */
+.masthead-actions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.user-email { color: var(--muted); font-size: 0.9rem; }
+.auth-page { max-width: 560px; }
+.auth-panel { margin-top: 28px; }
+.auth-grid { grid-template-columns: 1fr; }
+
+.libraries { margin: 24px 0 0; }
+.library-tabs { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0; padding: 0; }
+.library-tab {
+  font: inherit;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+.library-tab.is-current { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.library-count { opacity: 0.7; font-size: 0.85em; margin-left: 4px; }
+.library-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.library-form input { flex: 1 1 240px; }

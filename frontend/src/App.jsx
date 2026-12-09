@@ -1,28 +1,70 @@
 import { useEffect, useState } from 'react'
 import { api } from './api.js'
+import Auth from './Auth.jsx'
+import Libraries from './Libraries.jsx'
 import Shelf from './Shelf.jsx'
 import BookForm from './BookForm.jsx'
 import BookTable from './BookTable.jsx'
 
 export default function App() {
+  const [user, setUser] = useState(undefined) // undefined = zisťujem, null = neprihlásený
+
+  useEffect(() => {
+    api('/auth/me').then((d) => setUser(d.user)).catch(() => setUser(null))
+  }, [])
+
+  if (user === undefined) return <div className="page"><p className="lede">Načítavam…</p></div>
+  if (user === null) return <Auth onAuthenticated={setUser} />
+  return <Diary user={user} onLogout={() => setUser(null)} />
+}
+
+function Diary({ user, onLogout }) {
+  const [libraries, setLibraries] = useState(null)
+  const [libraryId, setLibraryId] = useState(null)
   const [books, setBooks] = useState(null)
   const [loadError, setLoadError] = useState('')
   const [editing, setEditing] = useState(null) // null = zavretý formulár, {} = nová kniha, kniha = úprava
 
   useEffect(() => {
-    api('/books').then(setBooks).catch((e) => setLoadError(e.message))
+    api('/libraries')
+      .then((list) => {
+        setLibraries(list)
+        setLibraryId((id) => id ?? list[0]?.id ?? null)
+      })
+      .catch((e) => setLoadError(e.message))
   }, [])
 
-  function replaceBook(book) {
-    setBooks((list) => {
-      const rest = list.filter((b) => b.id !== book.id)
-      return [book, ...rest]
-    })
+  useEffect(() => {
+    if (libraryId == null) return
+    let current = true
+    api(`/libraries/${libraryId}/books`)
+      .then((list) => current && setBooks(list))
+      .catch((e) => current && setLoadError(e.message))
+    return () => {
+      current = false
+    }
+  }, [libraryId])
+
+  function selectLibrary(id) {
+    setBooks(null)
+    setEditing(null)
+    setLoadError('')
+    setLibraryId(id)
+  }
+
+  function bumpCount(delta) {
+    setLibraries((list) => list.map((l) => (l.id === libraryId ? { ...l, books_count: l.books_count + delta } : l)))
+  }
+
+  // Po zmene stavu sa môžu zmeniť priority ostatných kníh zo zoznamu, preto po každej zmene načítame knihy znova.
+  async function reload() {
+    setBooks(await api(`/libraries/${libraryId}/books`))
   }
 
   async function updateBook(id, changes) {
     const book = await api(`/books/${id}`, { method: 'PUT', body: changes })
     setBooks((list) => list.map((b) => (b.id === id ? book : b)))
+    reload().catch(() => {}) // stav alebo strany môžu zmeniť priority ostatných kníh zo zoznamu
     return book
   }
 
@@ -30,42 +72,71 @@ export default function App() {
     if (!window.confirm(`Naozaj zmazať knihu „${book.title}“?`)) return
     await api(`/books/${book.id}`, { method: 'DELETE' })
     setBooks((list) => list.filter((b) => b.id !== book.id))
+    bumpCount(-1)
+    reload().catch(() => {})
   }
+
+  async function logout() {
+    await api('/auth/logout', { method: 'POST' }).catch(() => {})
+    onLogout()
+  }
+
+  const library = libraries?.find((l) => l.id === libraryId)
 
   return (
     <div className="page">
       <header className="masthead">
         <div className="masthead-text">
           <h1>Čitateľský denník B</h1>
-          <p className="lede">
-            {books ? summary(books) : 'Načítavam knihy…'}
-          </p>
+          <p className="lede">{books && library ? `${library.name}: ${summary(books)}` : 'Načítavam…'}</p>
         </div>
-        {!editing && (
-          <button type="button" className="btn btn-primary" onClick={() => setEditing({})}>
-            Pridať knihu
-          </button>
-        )}
+        <div className="masthead-actions">
+          <span className="user-email">{user.email}</span>
+          <button type="button" className="btn btn-quiet" onClick={logout}>Odhlásiť sa</button>
+          {library && !editing && (
+            <button type="button" className="btn btn-primary" onClick={() => setEditing({})}>
+              Pridať knihu
+            </button>
+          )}
+        </div>
       </header>
+
+      {loadError && <p className="alert" role="alert">{loadError}</p>}
+
+      {libraries && (
+        <Libraries
+          libraries={libraries}
+          currentId={libraryId}
+          onSelect={selectLibrary}
+          onCreated={(l) => {
+            setLibraries((list) => [...list, l])
+            selectLibrary(l.id)
+          }}
+        />
+      )}
 
       {books && books.length > 0 && <Shelf books={books} />}
 
-      {editing && (
+      {editing && library && (
         <BookForm
           key={editing.id ?? 'new'}
+          libraryId={libraryId}
           book={editing.id ? editing : null}
           onSaved={(book) => {
-            replaceBook(book)
+            if (!editing.id) bumpCount(1)
             setEditing(null)
+            reload().catch(() => {})
           }}
           onCancel={() => setEditing(null)}
         />
       )}
 
       <main>
-        {loadError && <p className="alert" role="alert">{loadError}</p>}
-        {books && (
+        {library && books && (
           <BookTable books={books} onUpdate={updateBook} onEdit={setEditing} onDelete={deleteBook} />
+        )}
+        {libraries && libraries.length === 0 && (
+          <p className="empty">Vytvorte si prvú knižnicu a potom do nej pridajte knihy.</p>
         )}
       </main>
 
@@ -75,10 +146,10 @@ export default function App() {
 }
 
 function summary(books) {
-  if (books.length === 0) return 'Zatiaľ tu nie je žiadna kniha.'
+  if (books.length === 0) return 'zatiaľ tu nie je žiadna kniha.'
   const reading = books.filter((b) => b.status === 'reading').length
   const read = books.filter((b) => b.status === 'read').length
-  return `${books.length} ${plural(books.length, 'kniha', 'knihy', 'kníh')} v denníku, ${reading} práve čítate, ${read} máte prečítané.`
+  return `${books.length} ${plural(books.length, 'kniha', 'knihy', 'kníh')}, ${reading} práve čítate, ${read} máte prečítané.`
 }
 
 function plural(n, one, few, many) {
