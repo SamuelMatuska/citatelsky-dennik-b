@@ -99,7 +99,11 @@ class BookController extends Controller
 
     public function destroy(Book $book)
     {
-        $book->delete(); // poznámky, pripomienky a položky zoznamov zmaže databáza (ON DELETE CASCADE)
+        // Pred zmazaním sa vykoná exit akcia stavu (E.14, S.32): kniha zo zoznamu na prečítanie prečísluje priority ostatných.
+        DB::transaction(function () use ($book) {
+            $book->state()->exit($book);
+            $book->delete(); // poznámky, pripomienky a položky zoznamov zmaže databáza (ON DELETE CASCADE)
+        });
 
         return response()->noContent();
     }

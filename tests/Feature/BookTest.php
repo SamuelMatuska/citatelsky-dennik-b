@@ -154,6 +154,20 @@ class BookTest extends TestCase
         $this->getJson($this->url())->assertJsonCount(0);
     }
 
+    public function test_deleting_a_to_read_book_renumbers_the_remaining_priorities(): void
+    {
+        $other = Library::factory()->for($this->library->user, 'user')->create();
+        $a = $this->create(['id_stav' => 2, 'priorita' => 1]);
+        $b = Book::factory()->for($other, 'library')->create(['id_stav' => 2, 'priorita' => 2]);
+        $c = $this->create(['id_stav' => 2, 'priorita' => 3]);
+
+        $this->deleteJson("/api/books/{$b->id_kniha}")->assertNoContent();
+
+        $this->assertSame([1, 2], Book::where('id_stav', 2)->orderBy('priorita')->pluck('priorita')->all());
+        $this->assertSame(1, $a->fresh()->priorita);
+        $this->assertSame(2, $c->fresh()->priorita);
+    }
+
     public function test_book_can_be_shown_and_edited(): void
     {
         $book = $this->create();
