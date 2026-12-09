@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Book;
 use App\Models\Library;
 use App\Models\Reminder;
+use App\Models\User;
 use App\Services\ReminderService;
 use App\States\BookState;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -109,6 +110,27 @@ class BookStateTest extends TestCase
         $book->changeState(self::TO_READ);
 
         $this->assertSame(3, $book->fresh()->priorita);
+    }
+
+    public function test_to_read_list_spans_all_libraries_of_the_user(): void
+    {
+        $user = User::factory()->create();
+        $first = Library::factory()->for($user, 'user')->create();
+        $second = Library::factory()->for($user, 'user')->create();
+        $a = $this->book(self::UNREAD, 0, $first);
+        $b = $this->book(self::UNREAD, 0, $second);
+        $c = $this->book(self::UNREAD, 0, $second);
+
+        $a->changeState(self::TO_READ);
+        $b->changeState(self::TO_READ);
+        $this->assertSame(1, $a->fresh()->priorita);
+        $this->assertSame(2, $b->fresh()->priorita);
+
+        $c->changeState(self::TO_READ);
+        $a->changeState(self::READING); // exit prečísluje zoznam aj cez knižnice
+        $this->assertNull($a->fresh()->priorita);
+        $this->assertSame(1, $b->fresh()->priorita);
+        $this->assertSame(2, $c->fresh()->priorita);
     }
 
     public function test_to_read_exit_clears_priority_and_renumbers_the_list(): void

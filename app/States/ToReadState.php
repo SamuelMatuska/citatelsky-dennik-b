@@ -3,10 +3,11 @@
 namespace App\States;
 
 use App\Models\Book;
+use App\Models\Library;
 
 // Na zozname na prečítanie: entry / priorita = počet kníh v zozname + 1 (S.30);
 // exit / priorita = prázdna, prečísluj priority zoznamu (S.32).
-// „Zoznam“ = knihy v tomto stave v rovnakej knižnici.
+// „Zoznam“ = všetky knihy používateľa v tomto stave, cez všetky jeho knižnice (S.29, S.30, S.32).
 class ToReadState extends BookState
 {
     public function id(): int
@@ -39,8 +40,10 @@ class ToReadState extends BookState
 
     private function list(Book $book)
     {
+        $owner = Library::whereKey($book->id_kniznica)->value('id_pouzivatel');
+
         return Book::query()
-            ->where('id_kniznica', $book->id_kniznica)
+            ->whereIn('id_kniznica', Library::where('id_pouzivatel', $owner)->select('id_kniznica'))
             ->where('id_stav', self::TO_READ)
             ->when($book->exists, fn ($q) => $q->where('id_kniha', '!=', $book->id_kniha));
     }

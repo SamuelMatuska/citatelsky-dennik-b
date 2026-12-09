@@ -66,7 +66,7 @@ Všetko pod `/api`, JSON. Prihlásenie drží session v šifrovanej cookie (`SES
 ## Stavy knihy
 
 Každý stav je trieda v `app/States/` s akciami `entry()` a `exit()`; kontext `Book` ich volá pri prechode (`changeState()` pre ručné prechody, `recordPages()` pre automatické).
-Zoznam „na zozname na prečítanie“ je v rámci jednej knižnice (priorita = počet kníh v zozname + 1).
+Zoznam „na zozname na prečítanie“ je cez všetky knižnice používateľa (priorita = počet kníh v zozname + 1).
 
 ## Databáza
 
