@@ -61,7 +61,7 @@ class BookController extends Controller
             $target = isset($data['status']) ? BookState::fromKey($data['status']) : null;
             // Strany nastaví zmena stavu iba pri skutočnom prechode do „neprečítaná“ (0) alebo „prečítaná“ (všetky).
             $resetsPages = $target && $target->id() !== $book->id_stav && in_array($target->id(), [BookState::UNREAD, BookState::READ], true);
-            $pagesChanged = isset($data['pages']) && $data['pages'] !== $book->getOriginal('pocet_stran');
+            $pagesChanged = isset($data['pages']) && (int) $data['pages'] !== (int) $book->getOriginal('pocet_stran');
 
             if ($pagesChanged) {
                 if ($book->pocet_stran < $book->precitane_strany && ! isset($data['pages_read']) && ! $resetsPages) {
@@ -75,13 +75,14 @@ class BookController extends Controller
 
             if ($target) {
                 $book->changeState($target);
-                if ($pagesChanged && ! isset($data['pages_read']) && $book->id_stav !== BookState::READ) {
-                    $book->recordPages($book->precitane_strany); // automatický prechod podľa nového počtu strán (S.39)
-                }
-            } elseif (isset($data['pages_read'])) {
+            }
+
+            if (isset($data['pages_read']) && ! ($target && in_array($target->id(), [BookState::UNREAD, BookState::READ], true))) {
+                // Zápis strán po prípadnej zmene stavu (napr. prečítaná → čítam a hneď n strán); strany určené stavom majú prednosť.
                 $book->recordPages($data['pages_read']);
-            } elseif ($pagesChanged && $book->id_stav !== BookState::READ) {
-                // Nový počet strán môže vyvolať automatický prechod (S.39), napr. čítam → prečítaná.
+            } elseif ($pagesChanged && $book->id_stav !== BookState::READ && $book->precitane_strany > 0
+                && $book->precitane_strany === $book->pocet_stran) {
+                // UC.08 – 7a: nový počet strán sa rovná prečítaným stranám → automatický prechod do Prečítaná (S.39).
                 $book->recordPages($book->precitane_strany);
             } else {
                 $book->save();

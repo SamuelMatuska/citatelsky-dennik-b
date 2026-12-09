@@ -212,6 +212,33 @@ class BookTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('pages');
     }
 
+    public function test_pages_read_with_status_in_same_request_is_recorded(): void
+    {
+        $put = fn (Book $b, array $body) => $this->putJson("/api/books/{$b->id_kniha}", $body);
+        $reading = fn () => $this->create(['id_stav' => 3, 'pocet_stran' => 96, 'precitane_strany' => 40]);
+
+        // 7a aj so zápisom strán a stavom v tej istej požiadavke
+        $put($reading(), ['pages' => 40, 'pages_read' => 40, 'status' => 'reading'])->assertOk()->assertJson(['status' => 'read', 'pages_read' => 40]);
+        // strany sa zapíšu aj pri status = aktuálny stav (S.39)
+        $put($reading(), ['pages_read' => 96, 'status' => 'reading'])->assertOk()->assertJson(['status' => 'read', 'pages_read' => 96]);
+        $put($reading(), ['pages_read' => 20, 'status' => 'reading'])->assertOk()->assertJson(['status' => 'reading', 'pages_read' => 20]);
+        // výnimka 6a pri zápise strán platí aj so stavom
+        $put($reading(), ['pages' => 30, 'pages_read' => 20, 'status' => 'reading'])->assertOk()->assertJson(['status' => 'reading', 'pages' => 30, 'pages_read' => 20]);
+        // opätovné čítanie: prečítaná → čítam so zápisom strán
+        $read = $this->create(['id_stav' => 4, 'pocet_stran' => 96, 'precitane_strany' => 96, 'datum_dokoncenia' => now()]);
+        $put($read, ['pages_read' => 20, 'status' => 'reading'])->assertOk()->assertJson(['status' => 'reading', 'pages_read' => 20]);
+    }
+
+    public function test_page_count_change_only_triggers_finishing_transition(): void
+    {
+        // na zozname so stranami: zmena počtu strán stav nemení (iba 7a dokončí knihu)
+        $book = $this->create(['id_stav' => 3, 'pocet_stran' => 96, 'precitane_strany' => 40]);
+        $this->putJson("/api/books/{$book->id_kniha}", ['pages' => 200, 'status' => 'to_read'])
+            ->assertOk()->assertJson(['status' => 'to_read', 'pages' => 200, 'pages_read' => 40]);
+        $this->putJson("/api/books/{$book->id_kniha}", ['pages' => '200'])
+            ->assertOk()->assertJson(['status' => 'to_read', 'pages' => 200]);
+    }
+
     public function test_dedicated_status_and_pages_endpoints(): void
     {
         $book = $this->create();
