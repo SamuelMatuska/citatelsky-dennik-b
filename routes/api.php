@@ -4,6 +4,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BookController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\LibraryController;
+use App\Http\Controllers\Api\ReadingListController;
 use Illuminate\Support\Facades\Route;
 
 // Session, cookies a CSRF zabezpečuje skupina `api` (pozri bootstrap/app.php).
@@ -26,6 +27,9 @@ Route::middleware('auth')->group(function () {
     Route::delete('books/{book}', [BookController::class, 'destroy']);
     Route::post('books/{book}/status', [BookController::class, 'changeStatus']);
     Route::post('books/{book}/pages', [BookController::class, 'recordPages']);
+
+    Route::get('reading-list', [ReadingListController::class, 'index']);
+    Route::post('books/{book}/priority', [ReadingListController::class, 'move']);
 
     Route::get('catalog/search', [CatalogController::class, 'search']);
 });

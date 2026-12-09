@@ -14,6 +14,7 @@ class BookResource extends JsonResource
         return [
             'id' => $this->id_kniha,
             'library_id' => $this->id_kniznica,
+            'library' => $this->whenLoaded('library', fn () => $this->library->nazov),
             'title' => $this->nazov,
             'author' => $this->autor,
             'publish_year' => $this->rok_vydania,

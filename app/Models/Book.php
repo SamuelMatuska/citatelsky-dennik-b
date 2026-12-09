@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\States\BookState;
 use Database\Factories\BookFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -49,6 +50,32 @@ class Book extends Model
     public function reminders(): HasMany
     {
         return $this->hasMany(Reminder::class, 'id_kniha');
+    }
+
+    /** Zoznam na prečítanie používateľa (S.31): knihy v stave „na zozname“ cez všetky jeho knižnice, podľa priority. */
+    public static function readingListOf(int $userId): Builder
+    {
+        return static::query()
+            ->whereIn('id_kniznica', Library::where('id_pouzivatel', $userId)->select('id_kniznica'))
+            ->where('id_stav', BookState::TO_READ)
+            ->orderBy('priorita')
+            ->orderBy('id_kniha');
+    }
+
+    /** Presunie knihu v zozname na prečítanie na pozíciu $position (1..počet) a prečísluje ostatné. */
+    public function moveInReadingList(int $position): void
+    {
+        DB::transaction(function () use ($position) {
+            $userId = Library::whereKey($this->id_kniznica)->value('id_pouzivatel');
+            $others = static::readingListOf($userId)->where('id_kniha', '!=', $this->id_kniha)->get()->all();
+            array_splice($others, $position - 1, 0, [$this]);
+            foreach ($others as $i => $book) {
+                if ($book->priorita !== $i + 1) {
+                    $book->priorita = $i + 1;
+                    $book->save();
+                }
+            }
+        });
     }
 
     public function percent(): int
