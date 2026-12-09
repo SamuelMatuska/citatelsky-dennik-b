@@ -2,31 +2,44 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
-use Illuminate\Database\Eloquent\Attributes\Fillable;
-use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+// Tabuľka `pouzivatel`: id_pouzivatel, email, heslo_hash. Bez časových pečiatok a bez „remember me“.
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory;
 
-    /**
-     * Get the attributes that should be cast.
-     *
-     * @return array<string, string>
-     */
+    protected $table = 'pouzivatel';
+
+    protected $primaryKey = 'id_pouzivatel';
+
+    public $timestamps = false;
+
+    protected $fillable = ['email', 'heslo_hash'];
+
+    protected $hidden = ['heslo_hash'];
+
     protected function casts(): array
     {
-        return [
-            'email_verified_at' => 'datetime',
-            'password' => 'hashed',
-        ];
+        return ['heslo_hash' => 'hashed'];
+    }
+
+    public function getAuthPasswordName(): string
+    {
+        return 'heslo_hash';
+    }
+
+    public function getRememberTokenName(): string
+    {
+        return '';
+    }
+
+    public function libraries(): HasMany
+    {
+        return $this->hasMany(Library::class, 'id_pouzivatel');
     }
 }
