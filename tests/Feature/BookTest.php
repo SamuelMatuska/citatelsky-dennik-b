@@ -81,6 +81,33 @@ class BookTest extends TestCase
         $this->putJson("/api/books/$book", ['target_date' => null])->assertOk()->assertJson(['target_date' => null]);
     }
 
+    public function test_user_cannot_exceed_the_book_limit_across_all_libraries(): void
+    {
+        config(['diary.max_books' => 2]);
+        $other = Library::factory()->for($this->library->user, 'user')->create();
+        $this->create();
+        Book::factory()->for($other, 'library')->create();
+
+        $this->postJson($this->url(), $this->payload())
+            ->assertUnprocessable()->assertJsonPath('message', 'Dosiahli ste limit 10 000 kníh.');
+        $this->postJson("/api/libraries/{$other->id_kniznica}/books", $this->payload())->assertUnprocessable();
+        $this->assertSame(2, Book::count());
+
+        // knihy iného používateľa sa nepočítajú
+        $stranger = Library::factory()->create();
+        Book::factory()->for($stranger, 'library')->count(3)->create();
+        $this->assertSame(2, Book::whereIn('id_kniznica', [$this->library->id_kniznica, $other->id_kniznica])->count());
+
+        // po zmazaní knihy sa dá pridať ďalšia
+        $this->deleteJson('/api/books/'.Book::where('id_kniznica', $this->library->id_kniznica)->value('id_kniha'))->assertNoContent();
+        $this->postJson($this->url(), $this->payload())->assertCreated();
+    }
+
+    public function test_book_limit_is_ten_thousand_by_default(): void
+    {
+        $this->assertSame(10000, config('diary.max_books'));
+    }
+
     public function test_isbn_is_normalized_and_validated(): void
     {
         $this->postJson($this->url(), $this->payload(['isbn' => '978-0-441-17271-9']))

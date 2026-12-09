@@ -26,6 +26,7 @@ class BookController extends Controller
     public function store(Request $request, Library $library)
     {
         $data = $this->validated($request);
+        $this->ensureBookLimit($library);
         $status = isset($data['status']) ? BookState::fromKey($data['status'])->id() : null;
 
         $book = DB::transaction(function () use ($library, $data, $status) {
@@ -111,6 +112,15 @@ class BookController extends Controller
         });
 
         return response()->noContent();
+    }
+
+    // E.08: používateľ má najviac config('diary.max_books') kníh cez všetky svoje knižnice.
+    private function ensureBookLimit(Library $library): void
+    {
+        $count = Book::whereIn('id_kniznica', Library::where('id_pouzivatel', $library->id_pouzivatel)->select('id_kniznica'))->count();
+        if ($count >= config('diary.max_books')) {
+            throw ValidationException::withMessages(['books' => 'Dosiahli ste limit 10 000 kníh.']);
+        }
     }
 
     // API názvy -> stĺpce tabuľky `kniha`.
