@@ -1,0 +1,63 @@
+# Nasadenie v Coolify (Docker Compose, tento súbor). Rovnaká zostava ako docker-compose.prod.yml,
+# ale tajné hodnoty a doménu vygeneruje Coolify sám (tzv. magic variables), takže sa nikam nepíšu ani nekopírujú:
+#   SERVICE_URL_APP_8000        doména služby app smerovaná na port 8000 (Coolify ju vygeneruje, dá sa zmeniť v Domains)
+#   SERVICE_PASSWORD_DB         náhodné heslo k databáze (rovnaká hodnota pre db aj app)
+#   SERVICE_REALBASE64_32_APPKEY  32 náhodných bajtov v base64 = APP_KEY Laravelu
+# Nepovinné premenné (Environment Variables v Coolify): SESSION_SECURE_COOKIE (predvolené true, treba HTTPS),
+# DEMO_EMAIL a DEMO_PASSWORD (ukážkový používateľ s knihami).
+name: citatelsky-dennik-b
+
+services:
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: citatelsky
+      MARIADB_USER: citatelsky
+      MARIADB_PASSWORD: ${SERVICE_PASSWORD_DB}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 30
+
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      SERVICE_URL_APP_8000:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: base64:${SERVICE_REALBASE64_32_APPKEY}
+      APP_URL: ${SERVICE_URL_APP}
+      APP_LOCALE: sk
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: mariadb
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: citatelsky
+      DB_USERNAME: citatelsky
+      DB_PASSWORD: ${SERVICE_PASSWORD_DB}
+      SESSION_DRIVER: cookie
+      SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-true}
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      PHP_CLI_SERVER_WORKERS: 4
+      DEMO_EMAIL: ${DEMO_EMAIL:-}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    expose:
+      - "8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  db_data:
