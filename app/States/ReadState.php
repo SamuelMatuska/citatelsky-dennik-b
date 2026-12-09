@@ -5,7 +5,8 @@ namespace App\States;
 use App\Models\Book;
 
 // Prečítaná: entry / prečítané strany = počet strán, dátum dokončenia = dnes (S.26, S.27);
-// exit / dátum dokončenia = prázdny.
+// exit / prečítané strany = 0, dátum dokončenia = prázdny (opätovné čítanie).
+// Udalosť „zaznamenať strany“ sa v tomto stave zamieta (Book::recordPages).
 class ReadState extends BookState
 {
     public function id(): int
@@ -26,6 +27,7 @@ class ReadState extends BookState
 
     public function exit(Book $book): void
     {
+        $book->precitane_strany = 0;
         $book->datum_dokoncenia = null;
     }
 }

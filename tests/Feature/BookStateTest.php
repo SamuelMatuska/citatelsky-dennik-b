@@ -172,14 +172,14 @@ class BookStateTest extends TestCase
         $this->assertSame('2026-12-09', $fresh->datum_dokoncenia->toDateString());
     }
 
-    public function test_read_exit_clears_completion_date(): void
+    public function test_read_exit_resets_pages_and_clears_completion_date_for_rereading(): void
     {
         $book = $this->book(self::READ, 400, extra: ['datum_dokoncenia' => '2026-01-01']);
 
         $book->changeState(self::READING);
 
         $this->assertNull($book->fresh()->datum_dokoncenia);
-        $this->assertSame(400, $book->fresh()->precitane_strany);
+        $this->assertSame(0, $book->fresh()->precitane_strany);
     }
 
     // --- automatické prechody: „zaznamenať strany(n)“ ---
@@ -191,7 +191,6 @@ class BookStateTest extends TestCase
             'neprečítaná, 0' => [1, 0, 1], 'neprečítaná, 1' => [1, 1, 3], 'neprečítaná, 399' => [1, 399, 3], 'neprečítaná, 400' => [1, 400, 4],
             'na zozname, 0' => [2, 0, 2], 'na zozname, 1' => [2, 1, 3], 'na zozname, 399' => [2, 399, 3], 'na zozname, 400' => [2, 400, 4],
             'čítam, 0' => [3, 0, 3], 'čítam, 1' => [3, 1, 3], 'čítam, 399' => [3, 399, 3], 'čítam, 400' => [3, 400, 4],
-            'prečítaná, 0' => [4, 0, 4], 'prečítaná, 1' => [4, 1, 4], 'prečítaná, 399' => [4, 399, 4], 'prečítaná, 400' => [4, 400, 4],
         ];
     }
 
@@ -204,7 +203,23 @@ class BookStateTest extends TestCase
 
         $fresh = $book->fresh();
         $this->assertSame($expected, $fresh->id_stav);
-        $this->assertSame($n, $fresh->precitane_strany); // aj v „prečítanej“ sa podľa SM.01 len uloží n
+        $this->assertSame($n, $fresh->precitane_strany);
+    }
+
+    public function test_recording_pages_in_read_state_is_rejected(): void
+    {
+        $book = $this->book(self::READ, 400, extra: ['datum_dokoncenia' => '2026-01-01']);
+
+        foreach ([0, 100, 400] as $n) {
+            try {
+                $book->recordPages($n);
+                $this->fail("n=$n malo byť odmietnuté");
+            } catch (ValidationException $e) {
+                $this->assertSame(['Kniha je prečítaná – na zaznamenanie strán zmeňte stav na Čítam.'], $e->errors()['pages_read']);
+            }
+        }
+        $fresh = $book->fresh();
+        $this->assertSame([self::READ, 400, '2026-01-01'], [$fresh->id_stav, $fresh->precitane_strany, $fresh->datum_dokoncenia->toDateString()]);
     }
 
     public function test_automatic_transition_runs_exit_and_entry_actions(): void

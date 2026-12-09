@@ -97,9 +97,15 @@ class Book extends Model
         });
     }
 
-    /** Udalosť „zaznamenať strany(n)“ s automatickými prechodmi (S.38, S.39). */
+    /** Udalosť „zaznamenať strany(n)“ s automatickými prechodmi (S.38, S.39); v stave Prečítaná je neplatná (422). */
     public function recordPages(int $pages): void
     {
+        if ($this->id_stav === BookState::READ) {
+            throw ValidationException::withMessages([
+                'pages_read' => 'Kniha je prečítaná – na zaznamenanie strán zmeňte stav na Čítam.',
+            ]);
+        }
+
         if ($pages < 0 || $pages > $this->pocet_stran) {
             throw ValidationException::withMessages([
                 'pages_read' => 'Prečítané strany musia byť od 0 do počtu strán knihy.',

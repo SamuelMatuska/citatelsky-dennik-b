@@ -50,6 +50,11 @@ class BookController extends Controller
     {
         $data = $this->validated($request, $book);
 
+        // Strany sa v prečítanej knihe nezaznamenávajú; ak sa stav v tej istej požiadavke neopúšťa, je to chyba (SM.01).
+        if (isset($data['pages_read']) && $book->id_stav === BookState::READ && ($data['status'] ?? 'read') === 'read') {
+            $book->recordPages($data['pages_read']); // vyhodí 422
+        }
+
         DB::transaction(function () use ($book, $data) {
             $book->fill($this->columns($data));
 

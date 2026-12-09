@@ -143,6 +143,29 @@ class BookTest extends TestCase
             ->assertUnprocessable()->assertJsonValidationErrors('status');
     }
 
+    public function test_recording_pages_for_a_read_book_returns_422_with_message(): void
+    {
+        $book = $this->create(['id_stav' => 4, 'precitane_strany' => 400, 'datum_dokoncenia' => '2026-01-01']);
+        $message = 'Kniha je prečítaná – na zaznamenanie strán zmeňte stav na Čítam.';
+
+        $this->postJson("/api/books/{$book->id_kniha}/pages", ['pages_read' => 100])
+            ->assertUnprocessable()->assertJsonPath('message', $message)->assertJsonValidationErrors('pages_read');
+        $this->putJson("/api/books/{$book->id_kniha}", ['pages_read' => 100])
+            ->assertUnprocessable()->assertJsonPath('message', $message)->assertJsonValidationErrors('pages_read');
+        $this->putJson("/api/books/{$book->id_kniha}", ['status' => 'read', 'pages_read' => 100])
+            ->assertUnprocessable()->assertJsonPath('message', $message);
+
+        $this->assertSame([4, 400], [$book->fresh()->id_stav, $book->fresh()->precitane_strany]);
+    }
+
+    public function test_leaving_read_state_via_api_resets_pages_and_completion_date(): void
+    {
+        $book = $this->create(['id_stav' => 4, 'precitane_strany' => 400, 'datum_dokoncenia' => '2026-01-01']);
+
+        $this->postJson("/api/books/{$book->id_kniha}/status", ['status' => 'reading'])
+            ->assertOk()->assertJson(['status' => 'reading', 'pages_read' => 0, 'percent' => 0, 'completed_at' => null]);
+    }
+
     public function test_index_and_delete(): void
     {
         $book = $this->create();
