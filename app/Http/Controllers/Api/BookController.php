@@ -148,7 +148,7 @@ class BookController extends Controller
             'genre' => [$required, 'string', Rule::exists('zaner', 'nazov')],
             'pages' => [$required, 'integer', 'min:1', 'max:100000'],
             'isbn' => ['nullable', 'regex:/^(\d{9}[\dX]|\d{13})$/'],
-            'target_date' => ['sometimes', 'nullable', 'date'],
+            'target_date' => ['sometimes', 'nullable', 'date', 'after_or_equal:today'],
             'status' => ['sometimes', Rule::in(BookState::keys())],
             'pages_read' => ['sometimes', 'integer', 'min:0', 'max:'.max($pages, 0)],
         ], [
@@ -159,6 +159,7 @@ class BookController extends Controller
             'min' => 'Pole :attribute musí byť aspoň :min.',
             'max' => 'Pole :attribute môže byť najviac :max.',
             'in' => 'Pole :attribute má neplatnú hodnotu.',
+            'target_date.after_or_equal' => 'Cieľový dátum nesmie byť skôr ako dnes.',
             'genre.exists' => 'Žáner musí byť z pevného zoznamu.',
             'isbn.regex' => 'ISBN musí mať 10 alebo 13 číslic.',
             'pages_read.max' => 'Prečítané strany nemôžu presiahnuť počet strán knihy.',

@@ -66,6 +66,21 @@ class BookTest extends TestCase
             ->assertJsonValidationErrors('genre');
     }
 
+    public function test_target_date_cannot_be_in_the_past(): void
+    {
+        $this->postJson($this->url(), $this->payload(['target_date' => now()->subDay()->toDateString()]))
+            ->assertUnprocessable()->assertJsonValidationErrors('target_date');
+
+        $this->postJson($this->url(), $this->payload(['target_date' => now()->toDateString()]))
+            ->assertCreated()->assertJson(['target_date' => now()->toDateString()]);
+        $book = $this->postJson($this->url(), $this->payload(['target_date' => now()->addDay()->toDateString()]))
+            ->assertCreated()->json('id');
+
+        $this->putJson("/api/books/$book", ['target_date' => now()->subDay()->toDateString()])
+            ->assertUnprocessable()->assertJsonValidationErrors('target_date');
+        $this->putJson("/api/books/$book", ['target_date' => null])->assertOk()->assertJson(['target_date' => null]);
+    }
+
     public function test_isbn_is_normalized_and_validated(): void
     {
         $this->postJson($this->url(), $this->payload(['isbn' => '978-0-441-17271-9']))
