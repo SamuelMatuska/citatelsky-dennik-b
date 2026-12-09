@@ -105,4 +105,4 @@ Súbor `docker-compose.coolify.yml`: aplikácia + MariaDB, bez vystavených port
 
 Ručné nasadenie mimo Coolify: `docker-compose.prod.yml`, povinné premenné `APP_KEY` (`docker run --rm php:8.4-cli php -r "echo 'base64:'.base64_encode(random_bytes(32)).PHP_EOL;"`), `APP_URL` a `DB_PASSWORD`; bez `APP_KEY` sa aplikácia v produkcii nespustí.
 
-Server je `php artisan serve` s 4 workermi, čo stačí na školský prototyp.
+Server je `php artisan serve --no-reload` so 4 workermi (`PHP_CLI_SERVER_WORKERS`), čo stačí na školský prototyp.

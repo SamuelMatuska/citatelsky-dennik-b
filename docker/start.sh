@@ -32,4 +32,5 @@ if [ "$APP_ENV" = "production" ]; then
     php artisan config:cache
 fi
 
-exec php artisan serve --host=0.0.0.0 --port=8000
+# --no-reload: bez neho Laravel ignoruje PHP_CLI_SERVER_WORKERS a beží len jeden proces.
+exec php artisan serve --host=0.0.0.0 --port=8000 --no-reload
