@@ -17,7 +17,7 @@ export default function Auth({ onAuthenticated }) {
     setMessage('')
     try {
       const data = await api(`/auth/${mode}`, { method: 'POST', body: form })
-      onAuthenticated(data.user)
+      onAuthenticated(data.user, registering)
     } catch (err) {
       setErrors(err.errors)
       setMessage(Object.keys(err.errors).length ? '' : err.message)

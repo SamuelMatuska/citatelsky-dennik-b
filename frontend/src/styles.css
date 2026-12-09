@@ -270,3 +270,25 @@ main { margin-top: 32px; }
 .library-count { opacity: 0.7; font-size: 0.85em; margin-left: 4px; }
 .library-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
 .library-form input { flex: 1 1 240px; }
+
+/* Zoznam na prečítanie a hlásenia */
+.reading-items { list-style: none; margin: 0; padding: 0; }
+.reading-item { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.reading-item:last-child { border-bottom: 0; }
+.reading-pos { flex: none; width: 2.2em; text-align: center; font: 600 1.1rem/1 var(--serif); color: var(--st-to_read); font-variant-numeric: tabular-nums; }
+.reading-text { flex: 1; min-width: 0; }
+.reading-moves { flex: none; display: flex; gap: 4px; }
+.reading-moves .btn { min-width: 2.5em; }
+.reading-moves .btn:disabled { opacity: 0.35; cursor: default; }
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 20px 0 0;
+  padding: 6px 8px 6px 14px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface));
+  color: var(--accent);
+  font-weight: 600;
+}

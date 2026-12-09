@@ -60,13 +60,17 @@ Všetko pod `/api`, JSON. Prihlásenie drží session v šifrovanej cookie (`SES
 | `GET /libraries/{id}/books`, `POST /libraries/{id}/books` | knihy knižnice, nová kniha (`title, author, publish_year, genre, pages`, voliteľne `isbn, status, pages_read`) |
 | `GET /books/{id}`, `PUT /books/{id}`, `DELETE /books/{id}` | detail, úprava (aj `status`, `pages_read`), zmazanie |
 | `POST /books/{id}/status` | udalosť „zmeniť stav na X“: `{status: unread, to_read, reading, read}` |
-| `POST /books/{id}/pages` | udalosť „zaznamenať strany(n)“: `{pages_read}`, môže spustiť automatický prechod |
+| `POST /books/{id}/pages` | udalosť „zaznamenať strany(n)“: `{pages_read}`, môže spustiť automatický prechod; v stave Prečítaná vráti 422 |
+| `GET /reading-list` | knihy v stave „na zozname“ zo všetkých knižníc používateľa podľa priority |
+| `POST /books/{id}/priority` | `{priority}`: presunie knihu v zozname na danú pozíciu (1 až počet kníh v zozname), ostatné prečísluje; mimo rozsahu alebo pre knihu mimo zoznamu 422 |
 | `GET /catalog/search?title=` alebo `?isbn=` | vyhľadanie v Open Library |
 
 ## Stavy knihy
 
 Každý stav je trieda v `app/States/` s akciami `entry()` a `exit()`; kontext `Book` ich volá pri prechode (`changeState()` pre ručné prechody, `recordPages()` pre automatické).
-Zoznam „na zozname na prečítanie“ je cez všetky knižnice používateľa (priorita = počet kníh v zozname + 1).
+Zoznam „na zozname na prečítanie“ je cez všetky knižnice používateľa (priorita = počet kníh v zozname + 1). Opustenie stavu aj zmazanie knihy prečísluje priority ostatných.
+Opustenie stavu „prečítaná“ nuluje prečítané strany a dátum dokončenia (opätovné čítanie); v prečítanej knihe sa strany nezaznamenávajú.
+Limit: najviac 10 000 kníh na používateľa (`config/diary.php`), cieľový dátum nesmie byť skôr ako dnes, časové pásmo je `Europe/Bratislava`.
 
 ## Databáza
 

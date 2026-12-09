@@ -5,20 +5,32 @@ import Libraries from './Libraries.jsx'
 import Shelf from './Shelf.jsx'
 import BookForm from './BookForm.jsx'
 import BookTable from './BookTable.jsx'
+import ReadingList from './ReadingList.jsx'
 
 export default function App() {
   const [user, setUser] = useState(undefined) // undefined = zisťujem, null = neprihlásený
+  const [notice, setNotice] = useState('')
 
   useEffect(() => {
     api('/auth/me').then((d) => setUser(d.user)).catch(() => setUser(null))
   }, [])
 
   if (user === undefined) return <div className="page"><p className="lede">Načítavam…</p></div>
-  if (user === null) return <Auth onAuthenticated={setUser} />
-  return <Diary user={user} onLogout={() => setUser(null)} />
+  if (user === null) {
+    return (
+      <Auth
+        onAuthenticated={(u, registered) => {
+          setNotice(registered ? 'Účet bol vytvorený.' : '')
+          setUser(u)
+        }}
+      />
+    )
+  }
+  return <Diary user={user} notice={notice} onDismissNotice={() => setNotice('')} onLogout={() => setUser(null)} />
 }
 
-function Diary({ user, onLogout }) {
+function Diary({ user, notice, onDismissNotice, onLogout }) {
+  const [view, setView] = useState('library') // 'library' | 'reading-list'
   const [libraries, setLibraries] = useState(null)
   const [libraryId, setLibraryId] = useState(null)
   const [books, setBooks] = useState(null)
@@ -93,7 +105,10 @@ function Diary({ user, onLogout }) {
         <div className="masthead-actions">
           <span className="user-email">{user.email}</span>
           <button type="button" className="btn btn-quiet" onClick={logout}>Odhlásiť sa</button>
-          {library && !editing && (
+          <button type="button" className="btn btn-quiet" onClick={() => setView(view === 'library' ? 'reading-list' : 'library')}>
+            {view === 'library' ? 'Zoznam na prečítanie' : 'Späť do knižníc'}
+          </button>
+          {view === 'library' && library && !editing && (
             <button type="button" className="btn btn-primary" onClick={() => setEditing({})}>
               Pridať knihu
             </button>
@@ -101,6 +116,16 @@ function Diary({ user, onLogout }) {
         </div>
       </header>
 
+      {notice && (
+        <p className="notice" role="status">
+          {notice}
+          <button type="button" className="btn btn-quiet" onClick={onDismissNotice}>Zavrieť</button>
+        </p>
+      )}
+
+      {view === 'reading-list' && <ReadingList />}
+
+      {view === 'library' && <>
       {loadError && <p className="alert" role="alert">{loadError}</p>}
 
       {libraries && (
@@ -139,6 +164,7 @@ function Diary({ user, onLogout }) {
           <p className="empty">Vytvorte si prvú knižnicu a potom do nej pridajte knihy.</p>
         )}
       </main>
+      </>}
 
       <footer className="footer">Laravel · React · MariaDB · Docker</footer>
     </div>
