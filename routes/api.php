@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BookController;
 use App\Http\Controllers\Api\CatalogController;
 use App\Http\Controllers\Api\LibraryController;
 use Illuminate\Support\Facades\Route;
@@ -16,6 +17,15 @@ Route::prefix('auth')->group(function () {
 Route::middleware('auth')->group(function () {
     Route::get('libraries', [LibraryController::class, 'index']);
     Route::post('libraries', [LibraryController::class, 'store']);
+
+    Route::get('libraries/{library}/books', [BookController::class, 'index']);
+    Route::post('libraries/{library}/books', [BookController::class, 'store']);
+
+    Route::get('books/{book}', [BookController::class, 'show']);
+    Route::match(['put', 'patch'], 'books/{book}', [BookController::class, 'update']);
+    Route::delete('books/{book}', [BookController::class, 'destroy']);
+    Route::post('books/{book}/status', [BookController::class, 'changeStatus']);
+    Route::post('books/{book}/pages', [BookController::class, 'recordPages']);
 
     Route::get('catalog/search', [CatalogController::class, 'search']);
 });

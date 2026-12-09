@@ -1,0 +1,165 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Book;
+use App\Models\Library;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+// CRUD kníh v knižnici prihláseného používateľa (pôvodných 8 testov kníh, prenesených na nové API).
+class BookTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Library $library;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $user = User::factory()->create();
+        $this->library = Library::factory()->for($user, 'user')->create();
+        $this->actingAs($user);
+    }
+
+    private function payload(array $overrides = []): array
+    {
+        return array_merge([
+            'title' => 'Dune', 'author' => 'Frank Herbert', 'publish_year' => 1965,
+            'genre' => 'sci-fi', 'pages' => 400,
+        ], $overrides);
+    }
+
+    private function create(array $attributes = []): Book
+    {
+        return Book::factory()->for($this->library, 'library')->create($attributes);
+    }
+
+    private function url(string $suffix = ''): string
+    {
+        return "/api/libraries/{$this->library->id_kniznica}/books{$suffix}";
+    }
+
+    public function test_new_book_defaults_to_unread(): void
+    {
+        $this->postJson($this->url(), $this->payload())
+            ->assertCreated()
+            ->assertJson(['status' => 'unread', 'pages_read' => 0, 'percent' => 0, 'genre' => 'sci-fi', 'title' => 'Dune']);
+        $this->assertDatabaseHas('kniha', ['id_kniznica' => $this->library->id_kniznica, 'nazov' => 'Dune', 'id_zaner' => 4, 'id_stav' => 1]);
+    }
+
+    public function test_new_book_can_start_in_a_chosen_state(): void
+    {
+        $this->postJson($this->url(), $this->payload(['status' => 'read']))
+            ->assertCreated()->assertJson(['status' => 'read', 'pages_read' => 400, 'percent' => 100, 'completed_at' => now()->toDateString()]);
+        $this->postJson($this->url(), $this->payload(['status' => 'to_read']))
+            ->assertCreated()->assertJson(['status' => 'to_read', 'priority' => 1]);
+        $this->postJson($this->url(), $this->payload(['status' => 'reading', 'pages_read' => 156]))
+            ->assertCreated()->assertJson(['status' => 'reading', 'pages_read' => 156, 'percent' => 39]);
+    }
+
+    public function test_genre_must_be_from_fixed_list(): void
+    {
+        $this->postJson($this->url(), $this->payload(['genre' => 'horor']))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('genre');
+    }
+
+    public function test_isbn_is_normalized_and_validated(): void
+    {
+        $this->postJson($this->url(), $this->payload(['isbn' => '978-0-441-17271-9']))
+            ->assertCreated()->assertJson(['isbn' => '9780441172719']);
+        $this->postJson($this->url(), $this->payload(['isbn' => '12345']))
+            ->assertUnprocessable()->assertJsonValidationErrors('isbn');
+    }
+
+    public function test_required_fields_and_ranges(): void
+    {
+        $this->postJson($this->url(), [])->assertUnprocessable()
+            ->assertJsonValidationErrors(['title', 'author', 'publish_year', 'genre', 'pages']);
+        $this->postJson($this->url(), $this->payload(['pages' => 0]))->assertUnprocessable()->assertJsonValidationErrors('pages');
+        $this->postJson($this->url(), $this->payload(['publish_year' => now()->year + 1]))->assertUnprocessable()->assertJsonValidationErrors('publish_year');
+        $this->postJson($this->url(), $this->payload(['status' => 'nic']))->assertUnprocessable()->assertJsonValidationErrors('status');
+    }
+
+    public function test_reading_pages_switches_status_and_computes_percent(): void
+    {
+        $book = $this->create(['id_stav' => 2, 'priorita' => 1]);
+
+        $this->putJson("/api/books/{$book->id_kniha}", ['pages_read' => 133])
+            ->assertOk()->assertJson(['status' => 'reading', 'percent' => 33]);
+
+        $this->putJson("/api/books/{$book->id_kniha}", ['pages_read' => 400])
+            ->assertOk()->assertJson(['status' => 'read', 'percent' => 100]);
+    }
+
+    public function test_pages_read_cannot_exceed_pages(): void
+    {
+        $book = $this->create();
+
+        $this->putJson("/api/books/{$book->id_kniha}", ['pages_read' => 401])
+            ->assertUnprocessable()->assertJsonValidationErrors('pages_read');
+        $this->putJson("/api/books/{$book->id_kniha}", ['pages' => 10, 'pages_read' => 0])->assertOk();
+    }
+
+    public function test_status_change_sets_pages(): void
+    {
+        $book = $this->create(['id_stav' => 3, 'precitane_strany' => 50]);
+
+        $this->putJson("/api/books/{$book->id_kniha}", ['status' => 'read'])
+            ->assertJson(['pages_read' => 400, 'percent' => 100]);
+        $this->putJson("/api/books/{$book->id_kniha}", ['status' => 'unread'])
+            ->assertJson(['pages_read' => 0, 'status' => 'unread']);
+    }
+
+    public function test_read_book_stays_read_when_page_count_is_edited(): void
+    {
+        $book = $this->create(['id_stav' => 4, 'precitane_strany' => 400]);
+
+        $this->putJson("/api/books/{$book->id_kniha}", ['pages' => 420])
+            ->assertJson(['status' => 'read', 'pages_read' => 420]);
+    }
+
+    public function test_page_count_cannot_drop_below_pages_already_read(): void
+    {
+        $book = $this->create(['id_stav' => 3, 'precitane_strany' => 200]);
+
+        $this->putJson("/api/books/{$book->id_kniha}", ['pages' => 100])
+            ->assertUnprocessable()->assertJsonValidationErrors('pages');
+    }
+
+    public function test_dedicated_status_and_pages_endpoints(): void
+    {
+        $book = $this->create();
+
+        $this->postJson("/api/books/{$book->id_kniha}/status", ['status' => 'to_read'])
+            ->assertOk()->assertJson(['status' => 'to_read', 'priority' => 1]);
+        $this->postJson("/api/books/{$book->id_kniha}/pages", ['pages_read' => 10])
+            ->assertOk()->assertJson(['status' => 'reading', 'pages_read' => 10, 'priority' => null]);
+        $this->postJson("/api/books/{$book->id_kniha}/pages", ['pages_read' => 999])
+            ->assertUnprocessable()->assertJsonValidationErrors('pages_read');
+        $this->postJson("/api/books/{$book->id_kniha}/status", ['status' => 'zle'])
+            ->assertUnprocessable()->assertJsonValidationErrors('status');
+    }
+
+    public function test_index_and_delete(): void
+    {
+        $book = $this->create();
+        $other = Library::factory()->for($this->library->user, 'user')->create();
+        Book::factory()->for($other, 'library')->create();
+
+        $this->getJson($this->url())->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $book->id_kniha);
+        $this->deleteJson("/api/books/{$book->id_kniha}")->assertNoContent();
+        $this->getJson($this->url())->assertJsonCount(0);
+    }
+
+    public function test_book_can_be_shown_and_edited(): void
+    {
+        $book = $this->create();
+
+        $this->getJson("/api/books/{$book->id_kniha}")->assertOk()->assertJson(['title' => 'Dune', 'genre' => 'sci-fi']);
+        $this->putJson("/api/books/{$book->id_kniha}", ['title' => 'Mesiac', 'genre' => 'fantasy'])
+            ->assertOk()->assertJson(['title' => 'Mesiac', 'genre' => 'fantasy', 'author' => 'Frank Herbert']);
+    }
+}
