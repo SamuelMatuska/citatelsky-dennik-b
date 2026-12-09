@@ -60,10 +60,12 @@ class BookController extends Controller
             $book->fill($this->columns($data));
 
             if (isset($data['pages']) && $data['pages'] !== $book->getOriginal('pocet_stran')) {
-                if ($book->id_stav === BookState::READ) {
-                    $book->precitane_strany = $book->pocet_stran; // prečítaná kniha ostáva celá prečítaná
-                } elseif ($book->pocet_stran < $book->precitane_strany && ! isset($data['pages_read']) && ! isset($data['status'])) {
+                if ($book->pocet_stran < $book->precitane_strany && ! isset($data['pages_read']) && ! in_array($data['status'] ?? null, ['unread', 'read'], true)) {
+                    // UC.08 – 6a; neplatí, ak sa v tej istej požiadavke strany zaznamenávajú alebo ich nastaví zmena stavu (neprečítaná = 0, prečítaná = všetky).
                     throw ValidationException::withMessages(['pages' => "Počet strán nemôže byť menší ako počet prečítaných strán ({$book->precitane_strany})."]);
+                }
+                if ($book->id_stav === BookState::READ) {
+                    $book->precitane_strany = $book->pocet_stran; // prečítaná kniha ostáva celá prečítaná (zväčšenie počtu strán)
                 }
             }
 
@@ -76,6 +78,11 @@ class BookController extends Controller
                 $book->recordPages($book->precitane_strany);
             } else {
                 $book->save();
+            }
+
+            // E.12: prečítané strany nikdy neprevýšia počet strán (zmena stavu ich nemusí vynulovať) – inak sa všetko vráti späť.
+            if ($book->precitane_strany > $book->pocet_stran) {
+                throw ValidationException::withMessages(['pages' => "Počet strán nemôže byť menší ako počet prečítaných strán ({$book->precitane_strany})."]);
             }
         });
 

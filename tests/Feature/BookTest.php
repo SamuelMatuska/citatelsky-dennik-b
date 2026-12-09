@@ -181,6 +181,24 @@ class BookTest extends TestCase
             ->assertJson(['status' => 'read', 'pages' => 40, 'pages_read' => 40, 'percent' => 100, 'completed_at' => now()->toDateString()]);
     }
 
+    public function test_page_count_below_pages_read_is_rejected_even_with_status_change(): void
+    {
+        $book = $this->create(['id_stav' => 3, 'pocet_stran' => 96, 'precitane_strany' => 40]);
+
+        $this->putJson("/api/books/{$book->id_kniha}", ['pages' => 39, 'status' => 'to_read'])
+            ->assertUnprocessable()->assertJsonValidationErrors('pages');
+        $this->assertDatabaseHas('kniha', ['id_kniha' => $book->id_kniha, 'pocet_stran' => 96, 'id_stav' => 3]);
+    }
+
+    public function test_read_book_page_count_cannot_drop_below_pages_read(): void
+    {
+        $book = $this->create(['id_stav' => 4, 'pocet_stran' => 96, 'precitane_strany' => 96, 'datum_dokoncenia' => now()]);
+
+        $this->putJson("/api/books/{$book->id_kniha}", ['pages' => 10])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['pages' => 'Počet strán nemôže byť menší ako počet prečítaných strán (96).']);
+    }
+
     public function test_dedicated_status_and_pages_endpoints(): void
     {
         $book = $this->create();
