@@ -1,5 +1,5 @@
 {
- "datum": "2026-12-09T18:55",
+ "datum": "2026-12-09T18:59",
  "vysledky": {
   "TC_01_1": [
    "úspešný",
@@ -7,7 +7,7 @@
   ],
   "TC_01_2": [
    "úspešný",
-   "7 znakov → 422 Heslo musí mať aspoň 8 znakov.; prihlásenie zlyhá (422); 8 znakov → 201, prihlásenie 200"
+   "7 znakov → 422 „Heslo musí mať aspoň 8 znakov.“; prihlásenie zlyhá (422); 8 znakov → 201, prihlásenie 200"
   ],
   "TC_03_1": [
    "úspešný",
@@ -19,11 +19,11 @@
   ],
   "TC_04_1": [
    "úspešný",
-   "uložená so stavom na zozname, zoznam: 1 Dune, 2 Hobit, 3 Malý princ"
+   "uložená so stavom „na zozname na prečítanie“; zoznam: 1 Dune, 2 Hobit, 3 Malý princ"
   ],
   "TC_04_2": [
    "úspešný",
-   "kniha č. 10 000 uložená (neprečítaná), ďalšia → 422 ({\"message\": \"Dosiahli ste limit 10 000 kníh.\", \"errors\": {\"books\": [\"Dosiahli st), počet ostal 10 000"
+   "kniha č. 10 000 uložená (neprečítaná); ďalšia → 422 „Dosiahli ste limit 10 000 kníh.“; počet ostal 10 000"
   ],
   "TC_05_1": [
    "úspešný",
@@ -51,7 +51,7 @@
   ],
   "TC_10_1": [
    "úspešný",
-   "1 → reading 1 %; 95 → reading 98 %; 96 → read 100 %, dátum dokončenia 2026-12-09; späť na neprečítaná → 0 strán, bez dátumu, 0 %"
+   "1 → čítam 1 %; 95 → čítam 98 %; 96 → prečítaná 100 %, dátum dokončenia 2026-12-09; späť na neprečítaná → 0 strán, bez dátumu, 0 %"
   ],
   "TC_10_2": [
    "úspešný",

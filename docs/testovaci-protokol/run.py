@@ -20,6 +20,7 @@ B = {
 def book(c, lid, key, **kw):
     code, js = c.req('POST', f'/api/libraries/{lid}/books', {**B[key], **kw}); assert code == 201, js; return D(js)
 R = {}
+SK = {'unread': 'neprečítaná', 'to_read': 'na zozname', 'reading': 'čítam', 'read': 'prečítaná'}
 def D(x):
     return x['data'] if isinstance(x, dict) and 'data' in x else x
 def tc(fn):
@@ -42,7 +43,7 @@ def TC_01_2():
     c2 = Client(); code2, _ = c2.req('POST', '/api/auth/login', {'email': 'peter.horvath@example.com', 'password': 'Kniha12'}); assert code2 in (401, 422), code2
     code3, _ = c.req('POST', '/api/auth/register', {'email': 'peter.horvath@example.com', 'password': 'Kniha123'}); assert code3 == 201
     c3 = Client(); code4, _ = c3.req('POST', '/api/auth/login', {'email': 'peter.horvath@example.com', 'password': 'Kniha123'}); assert code4 == 200
-    return f'7 znakov → 422 {js.get("errors", js).get("password", [""])[0] if isinstance(js, dict) else msg}; prihlásenie zlyhá ({code2}); 8 znakov → 201, prihlásenie 200'
+    return f'7 znakov → 422 „{js["errors"]["password"][0]}“; prihlásenie zlyhá ({code2}); 8 znakov → 201, prihlásenie 200'
 def TC_03_1():
     c = user(); osob = lib(c, 'Osobné knihy'); book(c, osob, 'princ')
     st = lib(c, 'Študijné materiály'); lib(c, 'A' * 100)
@@ -64,7 +65,7 @@ def TC_04_1():
     p = book(c, o, 'princ', status='to_read'); assert p['status'] == 'to_read' and p['priority'] == 3, p
     _, rl = c.req('GET', '/api/reading-list'); rl = D(rl)
     assert [(b['priority'], b['title']) for b in rl] == [(1, 'Dune'), (2, 'Hobit'), (3, 'Malý princ')], rl
-    return 'uložená so stavom na zozname, zoznam: 1 Dune, 2 Hobit, 3 Malý princ'
+    return 'uložená so stavom „na zozname na prečítanie“; zoznam: 1 Dune, 2 Hobit, 3 Malý princ'
 def TC_04_2():
     c = user('limit.test@example.com'); h = lib(c, 'Hromadný test')
     sql(f"INSERT INTO kniha (id_kniznica,id_zaner,id_stav,nazov,autor,rok_vydania,pocet_stran,precitane_strany) "
@@ -74,8 +75,7 @@ def TC_04_2():
     assert sql(f'SELECT COUNT(*) FROM kniha WHERE id_kniznica={h}') == '10000'
     code, js = c.req('POST', f'/api/libraries/{h}/books', {**B['hobit']}); assert code == 422, code
     assert sql(f'SELECT COUNT(*) FROM kniha WHERE id_kniznica={h}') == '10000'
-    m = json.dumps(js, ensure_ascii=False)
-    return f'kniha č. 10 000 uložená (neprečítaná), ďalšia → 422 ({m[:80]}), počet ostal 10 000'
+    return f'kniha č. 10 000 uložená (neprečítaná); ďalšia → 422 „{js["message"]}“; počet ostal 10 000'
 def TC_05_1():
     c = user(); o = lib(c, 'Osobné knihy'); b = book(c, o, 'hobit')
     assert (b['title'], b['author'], b['status'], b['percent'], b['isbn']) == ('Hobit', 'J. R. R. Tolkien', 'unread', 0, '9780261102217'), b
@@ -120,7 +120,7 @@ def TC_10_1():
     c = user(); o = lib(c, 'Osobné knihy'); i = book(c, o, 'princ')['id']; out = []
     for n, st, pc in [(1, 'reading', 1), (95, 'reading', 98), (96, 'read', 100)]:
         _, b = c.req('POST', f'/api/books/{i}/pages', {'pages_read': n}); b = D(b)
-        assert (b['status'], b['percent']) == (st, pc), (n, b); out.append(f'{n} → {st} {pc} %')
+        assert (b['status'], b['percent']) == (st, pc), (n, b); out.append(f'{n} → {SK[st]} {pc} %')
     today = datetime.date.today().isoformat(); assert b['completed_at'] == today, b
     _, b = c.req('POST', f'/api/books/{i}/status', {'status': 'unread'}); b = D(b)
     assert (b['pages_read'], b['completed_at'], b['percent']) == (0, None, 0), b
