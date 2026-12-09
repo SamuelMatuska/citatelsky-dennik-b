@@ -63,7 +63,7 @@ class BookController extends Controller
                 if ($book->id_stav === BookState::READ) {
                     $book->precitane_strany = $book->pocet_stran; // prečítaná kniha ostáva celá prečítaná
                 } elseif ($book->pocet_stran < $book->precitane_strany && ! isset($data['pages_read']) && ! isset($data['status'])) {
-                    throw ValidationException::withMessages(['pages' => 'Počet strán nemôže byť menší než už prečítané strany.']);
+                    throw ValidationException::withMessages(['pages' => "Počet strán nemôže byť menší ako počet prečítaných strán ({$book->precitane_strany})."]);
                 }
             }
 

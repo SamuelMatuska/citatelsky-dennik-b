@@ -168,7 +168,8 @@ class BookTest extends TestCase
         $book = $this->create(['id_stav' => 3, 'precitane_strany' => 200]);
 
         $this->putJson("/api/books/{$book->id_kniha}", ['pages' => 100])
-            ->assertUnprocessable()->assertJsonValidationErrors('pages');
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['pages' => 'Počet strán nemôže byť menší ako počet prečítaných strán (200).']);
     }
 
     public function test_dedicated_status_and_pages_endpoints(): void
