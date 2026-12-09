@@ -97,9 +97,10 @@ def TC_08_2():
     c = user(); i = reading40(c); code, js = c.req('PUT', f'/api/books/{i}', {'pages': 39}); assert code == 422, code
     msg = js['errors']['pages'][0]; assert '40' in msg, msg
     _, b = c.req('GET', f'/api/books/{i}'); b = D(b); assert b['pages'] == 96
-    code, b = c.req('PUT', f'/api/books/{i}', {'pages': 41}); b = D(b)
-    assert (b['pages'], b['pages_read'], b['status'], b['percent']) == (41, 40, 'reading', 97), b
-    return f'39 → 422 „{msg}“, ostalo 96; 41 prijaté, 40 strán, čítam, 97 %'
+    code, b = c.req('PUT', f'/api/books/{i}', {'pages': 40}); b = D(b)
+    today = datetime.date.today().isoformat()
+    assert (b['pages'], b['pages_read'], b['status'], b['percent'], b['completed_at']) == (40, 40, 'read', 100, today), b
+    return f'39 → 422 „{msg}“, ostalo 96; 40 prijaté → prečítaná, 40/40 strán, 100 %, dátum dokončenia {today}'
 def TC_09_1():
     c = user(); o = lib(c, 'Osobné knihy'); s = lib(c, 'Študijné materiály')
     book(c, o, 'dune', status='to_read'); book(c, s, 'hobit', status='to_read'); p = book(c, o, 'princ')

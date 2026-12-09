@@ -1,5 +1,5 @@
 {
- "datum": "2026-12-09T19:10",
+ "datum": "2026-12-09T19:28",
  "vysledky": {
   "TC_01_1": [
    "úspešný",
@@ -39,7 +39,7 @@
   ],
   "TC_08_2": [
    "úspešný",
-   "39 → 422 „Počet strán nemôže byť menší ako počet prečítaných strán (40).“, ostalo 96; 41 prijaté, 40 strán, čítam, 97 %"
+   "39 → 422 „Počet strán nemôže byť menší ako počet prečítaných strán (40).“, ostalo 96; 40 prijaté → prečítaná, 40/40 strán, 100 %, dátum dokončenia 2026-12-09"
   ],
   "TC_09_1": [
    "úspešný",
