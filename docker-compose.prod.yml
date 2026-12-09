@@ -1,5 +1,6 @@
-# Produkcia (Coolify: Docker Compose, tento súbor; doména smeruje na službu `app`, port 8000).
-# Všetky hodnoty sa nastavujú ako premenné prostredia (v Coolify v sekcii Environment Variables), nič sa nečíta zo súboru .env.
+# Produkcia – ručné nasadenie (docker compose) alebo iná platforma; v Coolify sa používa docker-compose.coolify.yml,
+# ktorý tajné hodnoty generuje sám. Doména smeruje na službu `app`, port 8000.
+# Všetky hodnoty sa nastavujú ako premenné prostredia, nič sa nečíta zo súboru .env.
 #
 #   APP_KEY      povinné, base64 kľúč: docker run --rm php:8.4-cli php -r "echo 'base64:'.base64_encode(random_bytes(32)).PHP_EOL;"
 #   APP_URL      povinné, verejná adresa, napr. https://dennik.example.com

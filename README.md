@@ -94,15 +94,15 @@ Testy bežia nad SQLite v pamäti, Open Library je v testoch nahradená cez `Htt
 
 ## Nasadenie (Coolify, produkcia)
 
-Súbor `docker-compose.prod.yml`: aplikácia + MariaDB, bez vystavených portov (doménu a HTTPS rieši Coolify, služba `app`, port 8000).
+Nasadená verzia: https://citatelsky-dennik.46.224.187.36.sslip.io (Coolify na Hetzner Cloud).
 
-1. V Coolify: New Resource, Docker Compose, repozitár, súbor `docker-compose.prod.yml`.
-2. Environment Variables:
-   - `APP_KEY` (povinné): `docker run --rm php:8.4-cli php -r "echo 'base64:'.base64_encode(random_bytes(32)).PHP_EOL;"`
-   - `APP_URL` (povinné): napr. `https://dennik.example.com`
-   - `DB_PASSWORD` (povinné)
-   - nepovinné: `DB_DATABASE`, `DB_USERNAME`, `SESSION_SECURE_COOKIE` (predvolene `true`, vyžaduje HTTPS), `DEMO_EMAIL` a `DEMO_PASSWORD` (vytvoria ukážkového používateľa)
-3. Pri štarte kontajner sám spustí `migrate --force` a `db:seed --force`. Bez `APP_KEY` v produkcii sa nespustí.
-4. Hlavičky `X-Forwarded-*` od proxy aplikácia akceptuje (`trustProxies`).
+Súbor `docker-compose.coolify.yml`: aplikácia + MariaDB, bez vystavených portov (doménu a HTTPS rieši Coolify, služba `app`, port 8000). Heslo databázy, `APP_KEY` a doménu vygeneruje Coolify sám (magic variables `SERVICE_PASSWORD_DB`, `SERVICE_REALBASE64_32_APPKEY`, `SERVICE_URL_APP_8000`), nič sa netreba vypĺňať.
+
+1. V Coolify: New Resource, Public Git Repository, tento repozitár, Build pack Docker Compose, súbor `/docker-compose.coolify.yml`.
+2. V Domains prípadne zmeniť vygenerovanú doménu (protokol https, port 8000) a kliknúť Deploy; ďalšie verzie sa nasadzujú tlačidlom Redeploy.
+3. Nepovinné premenné: `SESSION_SECURE_COOKIE` (predvolene `true`, vyžaduje HTTPS), `DEMO_EMAIL` a `DEMO_PASSWORD` (vytvoria ukážkového používateľa).
+4. Pri štarte kontajner sám spustí `migrate --force` a `db:seed --force`. Hlavičky `X-Forwarded-*` od proxy aplikácia akceptuje (`trustProxies`).
+
+Ručné nasadenie mimo Coolify: `docker-compose.prod.yml`, povinné premenné `APP_KEY` (`docker run --rm php:8.4-cli php -r "echo 'base64:'.base64_encode(random_bytes(32)).PHP_EOL;"`), `APP_URL` a `DB_PASSWORD`; bez `APP_KEY` sa aplikácia v produkcii nespustí.
 
 Server je `php artisan serve` s 4 workermi, čo stačí na školský prototyp.
