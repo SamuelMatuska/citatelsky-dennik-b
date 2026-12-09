@@ -1,0 +1,69 @@
+{
+ "datum": "2026-12-09T18:55",
+ "vysledky": {
+  "TC_01_1": [
+   "úspešný",
+   "registrácia 201, prihlásenie 200, zoznam knižníc dostupný"
+  ],
+  "TC_01_2": [
+   "úspešný",
+   "7 znakov → 422 Heslo musí mať aspoň 8 znakov.; prihlásenie zlyhá (422); 8 znakov → 201, prihlásenie 200"
+  ],
+  "TC_03_1": [
+   "úspešný",
+   "obe knižnice uložené (100 znakov prijatých), „Osobné knihy“ = iba Malý princ, „Študijné materiály“ prázdna"
+  ],
+  "TC_03_2": [
+   "úspešný",
+   "422: „Zadajte názov knižnice.“ / „Názov môže mať najviac 100 znakov.“ / „Knižnicu s týmto názvom už máte.“; ostala iba „Osobné knihy“"
+  ],
+  "TC_04_1": [
+   "úspešný",
+   "uložená so stavom na zozname, zoznam: 1 Dune, 2 Hobit, 3 Malý princ"
+  ],
+  "TC_04_2": [
+   "úspešný",
+   "kniha č. 10 000 uložená (neprečítaná), ďalšia → 422 ({\"message\": \"Dosiahli ste limit 10 000 kníh.\", \"errors\": {\"books\": [\"Dosiahli st), počet ostal 10 000"
+  ],
+  "TC_05_1": [
+   "úspešný",
+   "Hobit uložený s ISBN, stav neprečítaná, 0 %"
+  ],
+  "TC_05_2": [
+   "úspešný",
+   "bez strán → 422 „Pole počet strán je povinné.“, kniha neuložená; s 688 stranami uložená bez ISBN"
+  ],
+  "TC_08_1": [
+   "úspešný",
+   "žáner beletria, 104 strán, čítam, 40 strán, 38 %"
+  ],
+  "TC_08_2": [
+   "úspešný",
+   "39 → 422 „Počet strán nemôže byť menší ako počet prečítaných strán (40).“, ostalo 96; 41 prijaté, 40 strán, čítam, 97 %"
+  ],
+  "TC_09_1": [
+   "úspešný",
+   "zaradená s prioritou 3 (zoznam cez 2 knižnice), po presune 1 Malý princ, 2 Dune, 3 Hobit; poradie trvalé"
+  ],
+  "TC_09_2": [
+   "úspešný",
+   "prázdny zoznam (UI zobrazí správu), po zmene stavu Dune: 1 Dune"
+  ],
+  "TC_10_1": [
+   "úspešný",
+   "1 → reading 1 %; 95 → reading 98 %; 96 → read 100 %, dátum dokončenia 2026-12-09; späť na neprečítaná → 0 strán, bez dátumu, 0 %"
+  ],
+  "TC_10_2": [
+   "úspešný",
+   "422: „Prečítané strany musia byť od 0 do počtu strán knihy.“ / „Prečítané strany nemôžu byť záporné.“ / „Prečítané strany musia byť celé číslo.“; ostalo 40 strán, čítam, 41 %"
+  ],
+  "TC_11_1": [
+   "úspešný",
+   "2026-12-31 a 2026-12-09 (dnes) prijaté, zrušenie → bez cieľového dátumu"
+  ],
+  "TC_11_2": [
+   "úspešný",
+   "2026-12-08 → 422 „Cieľový dátum nesmie byť skôr ako dnes.“, neuložené; 2026-12-10 prijatý"
+  ]
+ }
+}
