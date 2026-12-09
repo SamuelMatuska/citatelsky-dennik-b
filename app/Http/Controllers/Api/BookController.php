@@ -71,6 +71,9 @@ class BookController extends Controller
                 $book->changeState(BookState::fromKey($data['status']));
             } elseif (isset($data['pages_read'])) {
                 $book->recordPages($data['pages_read']);
+            } elseif ($book->isDirty('pocet_stran') && $book->id_stav !== BookState::READ) {
+                // Nový počet strán môže vyvolať automatický prechod (S.39), napr. čítam → prečítaná.
+                $book->recordPages($book->precitane_strany);
             } else {
                 $book->save();
             }

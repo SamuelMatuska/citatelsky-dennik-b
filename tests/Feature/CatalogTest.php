@@ -48,6 +48,24 @@ class CatalogTest extends TestCase
         Http::assertNothingSent();
     }
 
+    /** TC.06.2: 9 a 14 číslic odmietne bez volania katalógu, 10 číslic prijme a katalóg zavolá. */
+    public function test_tc_06_2_isbn_length_boundaries(): void
+    {
+        Http::fake(['openlibrary.org/*' => Http::response(['docs' => [[
+            'title' => 'Malý princ', 'author_name' => ['Antoine de Saint-Exupéry'], 'first_publish_year' => 1943,
+        ]]])]);
+
+        $this->getJson('/api/catalog/search?isbn=123456789')
+            ->assertUnprocessable()->assertJsonPath('message', 'ISBN musí mať 10 alebo 13 číslic.');
+        $this->getJson('/api/catalog/search?isbn=97880556011345')
+            ->assertUnprocessable()->assertJsonPath('message', 'ISBN musí mať 10 alebo 13 číslic.');
+        Http::assertNothingSent();
+
+        $this->getJson('/api/catalog/search?isbn=8055601134')
+            ->assertOk()->assertJsonPath('results.0.title', 'Malý princ');
+        Http::assertSentCount(1);
+    }
+
     public function test_isbn_with_hyphens_is_accepted(): void
     {
         Http::fake(['openlibrary.org/*' => Http::response(['docs' => [['title' => 'Dune']]])]);

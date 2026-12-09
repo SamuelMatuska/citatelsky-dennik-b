@@ -1,6 +1,6 @@
 import json, subprocess, time, datetime
 from api import Client
-REPO = '/Users/samuelmatuska/citatelsky-dennik-b'
+REPO = str(__import__('pathlib').Path(__file__).resolve().parents[2])  # koreň repozitára
 def reset():
     subprocess.run(['docker', 'compose', 'exec', '-T', 'app', 'php', 'artisan', 'migrate:fresh', '--force', '--seed'],
                    cwd=REPO, check=True, capture_output=True)
@@ -144,6 +144,7 @@ def TC_11_2():
     _, b = c.req('GET', f'/api/books/{i}'); assert D(b)['target_date'] is None
     code, b = c.req('PUT', f'/api/books/{i}', {'target_date': t}); assert D(b)['target_date'] == t
     return f'{y} → 422 „{m}“, neuložené; {t} prijatý'
-for f in [TC_01_1, TC_01_2, TC_03_1, TC_03_2, TC_04_1, TC_04_2, TC_05_1, TC_05_2, TC_08_1, TC_08_2, TC_09_1, TC_09_2, TC_10_1, TC_10_2, TC_11_1, TC_11_2]:
-    tc(f)
-json.dump({'datum': datetime.datetime.now().isoformat(timespec='minutes'), 'vysledky': R}, open('vysledky.json', 'w'), ensure_ascii=False, indent=1)
+if __name__ == '__main__':
+    for f in [TC_01_1, TC_01_2, TC_03_1, TC_03_2, TC_04_1, TC_04_2, TC_05_1, TC_05_2, TC_08_1, TC_08_2, TC_09_1, TC_09_2, TC_10_1, TC_10_2, TC_11_1, TC_11_2]:
+        tc(f)
+    json.dump({'datum': datetime.datetime.now().isoformat(timespec='minutes'), 'vysledky': R}, open('vysledky.json', 'w'), ensure_ascii=False, indent=1)
