@@ -32,6 +32,9 @@ services:
       DB_DATABASE: ${DB_DATABASE:-citatelsky}
       DB_USERNAME: ${DB_USERNAME:-citatelsky}
       DB_PASSWORD: ${DB_PASSWORD:-citatelsky-dev}
+      # Vývojový ukážkový používateľ s 5 knihami (v produkcii sa nenastavuje).
+      DEMO_EMAIL: ${DEMO_EMAIL:-demo@example.com}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-demo-heslo-123}
     ports:
       - "8000:8000"
     depends_on:

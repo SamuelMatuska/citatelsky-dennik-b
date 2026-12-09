@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
@@ -32,6 +33,6 @@ class DemoSeederTest extends TestCase
         $this->assertTrue(Hash::check('demo-heslo-1', $user->heslo_hash));
         $this->assertSame(1, $user->libraries()->count());
         $this->assertSame(5, $user->libraries()->first()->books()->count());
-        $this->assertSame(11, \DB::table('zaner')->count());
+        $this->assertSame(11, DB::table('zaner')->count());
     }
 }

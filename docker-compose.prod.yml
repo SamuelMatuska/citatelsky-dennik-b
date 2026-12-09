@@ -1,0 +1,66 @@
+# Produkcia (Coolify: Docker Compose, tento súbor; doména smeruje na službu `app`, port 8000).
+# Všetky hodnoty sa nastavujú ako premenné prostredia (v Coolify v sekcii Environment Variables), nič sa nečíta zo súboru .env.
+#
+#   APP_KEY      povinné, base64 kľúč: docker run --rm php:8.4-cli php -r "echo 'base64:'.base64_encode(random_bytes(32)).PHP_EOL;"
+#   APP_URL      povinné, verejná adresa, napr. https://dennik.example.com
+#   DB_PASSWORD  povinné, heslo k databáze
+#   DB_DATABASE, DB_USERNAME   nepovinné (predvolené: citatelsky)
+#   SESSION_SECURE_COOKIE      nepovinné (predvolené: true, treba HTTPS; pri testovaní cez http nastavte false)
+#   DEMO_EMAIL, DEMO_PASSWORD  nepovinné, vytvoria ukážkového používateľa s knihami
+#
+# Lokálna skúška: docker compose -f docker-compose.prod.yml up --build  (s nastavenými premennými vyššie)
+name: citatelsky-dennik-b-prod
+
+services:
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_DATABASE: ${DB_DATABASE:-citatelsky}
+      MARIADB_USER: ${DB_USERNAME:-citatelsky}
+      MARIADB_PASSWORD: ${DB_PASSWORD:?Nastavte DB_PASSWORD}
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+    volumes:
+      - db_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      retries: 30
+
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: ${APP_KEY:?Nastavte APP_KEY}
+      APP_URL: ${APP_URL:?Nastavte APP_URL}
+      APP_LOCALE: sk
+      LOG_CHANNEL: stderr
+      DB_CONNECTION: mariadb
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${DB_DATABASE:-citatelsky}
+      DB_USERNAME: ${DB_USERNAME:-citatelsky}
+      DB_PASSWORD: ${DB_PASSWORD:?Nastavte DB_PASSWORD}
+      SESSION_DRIVER: cookie
+      SESSION_SECURE_COOKIE: ${SESSION_SECURE_COOKIE:-true}
+      CACHE_STORE: file
+      QUEUE_CONNECTION: sync
+      PHP_CLI_SERVER_WORKERS: 4
+      DEMO_EMAIL: ${DEMO_EMAIL:-}
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-}
+    expose:
+      - "8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8000/up') === false ? 1 : 0);"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  db_data:
