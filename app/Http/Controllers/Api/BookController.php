@@ -58,10 +58,14 @@ class BookController extends Controller
 
         DB::transaction(function () use ($book, $data) {
             $book->fill($this->columns($data));
+            $target = isset($data['status']) ? BookState::fromKey($data['status']) : null;
+            // Strany nastaví zmena stavu iba pri skutočnom prechode do „neprečítaná“ (0) alebo „prečítaná“ (všetky).
+            $resetsPages = $target && $target->id() !== $book->id_stav && in_array($target->id(), [BookState::UNREAD, BookState::READ], true);
+            $pagesChanged = isset($data['pages']) && $data['pages'] !== $book->getOriginal('pocet_stran');
 
-            if (isset($data['pages']) && $data['pages'] !== $book->getOriginal('pocet_stran')) {
-                if ($book->pocet_stran < $book->precitane_strany && ! isset($data['pages_read']) && ! in_array($data['status'] ?? null, ['unread', 'read'], true)) {
-                    // UC.08 – 6a; neplatí, ak sa v tej istej požiadavke strany zaznamenávajú alebo ich nastaví zmena stavu (neprečítaná = 0, prečítaná = všetky).
+            if ($pagesChanged) {
+                if ($book->pocet_stran < $book->precitane_strany && ! isset($data['pages_read']) && ! $resetsPages) {
+                    // UC.08 – 6a; neplatí, ak sa v tej istej požiadavke strany zaznamenávajú alebo ich nastaví prechod do iného stavu.
                     throw ValidationException::withMessages(['pages' => "Počet strán nemôže byť menší ako počet prečítaných strán ({$book->precitane_strany})."]);
                 }
                 if ($book->id_stav === BookState::READ) {
@@ -69,11 +73,14 @@ class BookController extends Controller
                 }
             }
 
-            if (isset($data['status'])) {
-                $book->changeState(BookState::fromKey($data['status']));
+            if ($target) {
+                $book->changeState($target);
+                if ($pagesChanged && ! isset($data['pages_read']) && $book->id_stav !== BookState::READ) {
+                    $book->recordPages($book->precitane_strany); // automatický prechod podľa nového počtu strán (S.39)
+                }
             } elseif (isset($data['pages_read'])) {
                 $book->recordPages($data['pages_read']);
-            } elseif ($book->isDirty('pocet_stran') && $book->id_stav !== BookState::READ) {
+            } elseif ($pagesChanged && $book->id_stav !== BookState::READ) {
                 // Nový počet strán môže vyvolať automatický prechod (S.39), napr. čítam → prečítaná.
                 $book->recordPages($book->precitane_strany);
             } else {
